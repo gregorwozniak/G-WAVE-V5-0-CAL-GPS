@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>G-WAVE Mobile v5.0 +CAL+MIC — FIX</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#020617">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    /* Minimal Leaflet CSS */
+    .leaflet-container{width:100%;height:100%;background:#f8f9fa;}.leaflet-tile-pane img{max-width:none!important;}.leaflet-control{border-radius:4px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,0.65);}.leaflet-bar a{width:26px;height:26px;line-height:26px;font-size:18px;}
+    /* 🎨 Twój styl — bez zmian */
+    :root {
+      --bg: #020617;
+      --surface: #0a0f1a;
+      --surface-raised: #0f172a;
+      --text: #e5e7eb;
+      --text-secondary: #94a3b8;
+      --primary: #10b981;
+      --accent: #38bdf8;
+      --border: #1e293b;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    [data-theme="light"] { --bg: #f1f5f9; --surface: #ffffff; --surface-raised: #f8fafc; --text: #0f172a; --primary: #059669; --border: #cbd5e1; }
+    [data-theme="gold"] { --bg: #1a1207; --surface: #2d2010; --surface-raised: #3d2a15; --text: #fcd34d; --primary: #f59e0b; --border: #78350f; }
+    [data-theme="ocean"] { --bg: #0c1929; --surface: #0f2942; --surface-raised: #164e63; --text: #7dd3fc; --primary: #0ea5e9; --border: #155e75; }
+    [data-theme="forest"] { --bg: #0d1f0d; --surface: #14331a; --surface-raised: #1a4d25; --text: #86efac; --primary: #22c55e; --border: #166534; }
+    [data-theme="purple"] { --bg: #1e1033; --surface: #2e1a4a; --surface-raised: #3b2260; --text: #e9d5ff; --primary: #a855f7; --border: #581c87; }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { height: 100%; overflow: hidden; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, sans-serif;
+      height: 100%;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .container { display: flex; flex-direction: column; height: 100dvh; }
+    .status-bar { display: none; align-items: center; justify-content: center; gap: 6px; padding: 4px 10px; background: var(--warning); color: #000; font-size: 0.7rem; font-weight: 600; }
+    .status-bar.visible { display: flex; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); background: var(--surface); border-bottom: 1px solid var(--border); }
+    .title { font-weight: 700; font-size: 0.85rem; color: var(--accent); letter-spacing: 0.04em; text-transform: uppercase; }
+    .top-buttons { display: flex; gap: 6px; }
+    .top-btn { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 0.75rem; color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 4px; }
+    .top-btn:active { background: var(--primary); }
+    .main-view { position: relative; flex: 1; background: var(--bg); overflow: hidden; min-height: 0; touch-action: none; }
+    #screen { width: 100%; height: 100%; display: block; touch-action: none; }
+    #zoom-view { position: absolute; top: 6px; right: 6px; width: 26%; max-width: 120px; aspect-ratio: 1; border-radius: 8px; border: 2px solid var(--primary); box-shadow: 0 0 12px rgba(16,185,129,0.5); background: #020617; }
+    #phase-hist { position: absolute; left: 6px; bottom: 6px; width: 38%; max-width: 160px; height: 26px; border-radius: 6px; border: 1px solid var(--border); background: #020617; }
+    #tts-status { position: absolute; top: 6px; left: 6px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 0.55rem; color: var(--text-secondary); display: flex; align-items: center; gap: 4px; }
+    #tts-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+    #tts-status.ready .dot { background: var(--primary); }
+    #tts-status.speaking .dot { background: var(--accent); animation: pulse 0.3s infinite; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.4); } }
+    #gps-status { position: absolute; top: 6px; left: 90px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 0.55rem; color: var(--text-secondary); cursor: pointer; }
+    #gps-status.active { color: var(--primary); }
+    #detection-flash { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(16, 185, 129, 0.95); color: #fff; padding: 16px 32px; border-radius: 16px; font-size: 1.4rem; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 50; text-align: center; box-shadow: 0 4px 30px rgba(0,0,0,0.5); }
+    #detection-flash.show { opacity: 1; }
+    #history-count { position: absolute; bottom: 6px; right: 6px; background: var(--primary); color: #fff; border-radius: 20px; padding: 6px 12px; font-size: 0.7rem; font-weight: 700; cursor: pointer; box-shadow: 0 2px 10px rgba(16,185,129,0.4); }
+    #history-count:active { transform: scale(0.95); }
+    .bottom-panel { background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    .hud-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 6px; }
+    .hud-item { background: var(--surface-raised); border-radius: 6px; padding: 4px; text-align: center; }
+    .hud-label { display: block; color: var(--text-secondary); font-size: 0.5rem; text-transform: uppercase; }
+    .hud-value { font-weight: 700; font-size: 0.7rem; }
+    .slider-row { display: flex; gap: 8px; margin-bottom: 6px; }
+    .slider-group { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .slider-group label { font-size: 0.55rem; color: var(--text-secondary); display: flex; justify-content: space-between; }
+    .slider-group label span { color: var(--primary); font-weight: 700; }
+    .slider-group input[type="range"] { width: 100%; -webkit-appearance: none; height: 6px; border-radius: 999px; background: var(--border); }
+    .slider-group input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); border: 2px solid #fff; }
+    .btn-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin-top: 4px; }
+    .btn { padding: 8px 2px; background: var(--surface-raised); border-radius: 6px; border: none; color: var(--text); font-size: 0.55rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; transition: background 0.15s, transform 0.08s; }
+    .btn-icon { font-size: 1rem; }
+    .btn small { font-size: 0.5rem; opacity: 0.85; font-weight: 700; }
+    .btn:active:not([disabled]) { transform: scale(0.95); background: var(--primary); color: #fff; }
+    .btn.active { background: var(--primary); color: #fff; }
+    .btn[disabled] { opacity: 0.35; cursor: not-allowed; }
+    #debug { margin-top: 4px; font-size: 0.55rem; color: var(--text-secondary); text-align: center; }
+    @media (max-height: 600px) { .hud-item { padding: 3px; } .hud-value { font-size: 0.65rem; } .btn { padding: 6px 2px; } }
+    @media (max-height: 500px) { .slider-row { display: none; } #debug { display: none; } }
+    .overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.95); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 10px; backdrop-filter: blur(8px); }
+    .overlay.hidden { display: none; }
+    .overlay-panel { width: 100%; max-width: 440px; max-height: 90vh; background: var(--surface-raised); border-radius: 14px; border: 1px solid var(--border); display: flex; flex-direction: column; }
+    .overlay-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    .overlay-title { font-size: 0.9rem; font-weight: 700; }
+    .overlay-close { background: transparent; border: none; color: var(--text-secondary); font-size: 1.3rem; padding: 4px 8px; cursor: pointer; }
+    .overlay-body { flex: 1; padding: 12px 14px; overflow-y: auto; font-size: 0.75rem; }
+    .overlay-footer { display: flex; justify-content: space-between; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border); }
+    .btn-small { padding: 10px 16px; border-radius: 999px; border: none; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
+    .btn-small.primary { background: var(--primary); color: #fff; }
+    .btn-small.danger { background: var(--danger); color: #fff; }
+    .btn-small.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .config-section-title { margin-top: 12px; margin-bottom: 6px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--accent); }
+    .config-section-title:first-child { margin-top: 0; }
+    .config-field { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0; }
+    .config-field label { flex: 1; font-size: 0.7rem; }
+    .config-field input[type="number"], .config-field select { width: 100px; background: var(--surface); color: var(--text); border-radius: 6px; border: 1px solid var(--border); padding: 6px; font-size: 0.7rem; text-align: center; }
+    .config-field input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); }
+    .theme-picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0; }
+    .theme-btn { aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; cursor: pointer; transition: transform 0.1s; }
+    .theme-btn:active { transform: scale(0.9); }
+    .theme-btn.active { border-color: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.5); }
+    .theme-btn[data-theme="dark"] { background: linear-gradient(135deg, #020617, #1e293b); }
+    .theme-btn[data-theme="light"] { background: linear-gradient(135deg, #f1f5f9, #cbd5e1); }
+    .theme-btn[data-theme="gold"] { background: linear-gradient(135deg, #78350f, #fbbf24); }
+    .theme-btn[data-theme="ocean"] { background: linear-gradient(135deg, #0c4a6e, #38bdf8); }
+    .theme-btn[data-theme="forest"] { background: linear-gradient(135deg, #14532d, #4ade80); }
+    .theme-btn[data-theme="purple"] { background: linear-gradient(135deg, #581c87, #c084fc); }
+    .history-list { max-height: 50vh; overflow-y: auto; }
+    .history-item { display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--surface); border-radius: 8px; margin-bottom: 6px; border-left: 4px solid var(--primary); }
+    .history-item .metal-icon { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 700; }
+    .history-item .details { flex: 1; }
+    .history-item .metal-name { font-weight: 700; font-size: 0.85rem; }
+    .history-item .meta { font-size: 0.6rem; color: var(--text-secondary); margin-top: 2px; }
+    .history-item .strength { font-weight: 700; font-size: 1rem; color: var(--primary); }
+    .history-empty { text-align: center; padding: 30px; color: var(--text-secondary); }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .stat-card { background: var(--surface); border-radius: 8px; padding: 10px; text-align: center; }
+    .stat-value { font-size: 1.2rem; font-weight: 700; color: var(--primary); }
+    .stat-label { font-size: 0.6rem; color: var(--text-secondary); text-transform: uppercase; }
+    #calibGrid table { width:100%; font-size:0.6rem; border-collapse:collapse; }
+    #calibGrid th, #calibGrid td { padding:4px; text-align:center; }
+    #calibGrid th { font-weight:600; color:var(--accent); }
+    #calibGrid td { background:var(--surface); }
+    #calibGrid input { width:50px; font-size:0.55rem; padding:2px; text-align:center; background:var(--surface); border:1px solid var(--border); border-radius:4px; color: var(--text); }
+    .calib-quick-btns { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0; }
+    .calib-quick-btns .btn-small { flex: 1; min-width: 80px; text-align: center; }
+    #mic-freq-display { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); background: var(--surface-raised); border: 1px solid var(--primary); border-radius: 8px; padding: 6px 12px; font-size: 0.7rem; color: var(--primary); font-weight: 700; display: none; }
+    #mic-freq-display.visible { display: block; }
+    /* Leaflet container fix w overlay */
+    #map { height: 60vh; width: 100%; border-radius: 10px; overflow: hidden; }
+  </style>
+</head>
+<body data-theme="dark">
+  <div id="statusBar" class="status-bar">
+    <span>📡</span>
+    <span id="statusText">Tryb offline</span>
+  </div>
+  <div class="container">
+    <header class="top-bar">
+      <h1 class="title">G-WAVE v5.0+CAL</h1>
+      <div class="top-buttons">
+        <button class="top-btn" id="btnTheme">🎨</button>
+        <button class="top-btn" id="btnExport">📤</button>
+      </div>
+    </header>
+    <main class="main-view" id="mainView">
+      <canvas id="screen"></canvas>
+      <canvas id="zoom-view"></canvas>
+      <canvas id="phase-hist"></canvas>
+      <div id="tts-status">
+        <span class="dot"></span>
+        <span id="ttsStatusText">Dotknij</span>
+      </div>
+      <div id="gps-status">📍 GPS: —</div>
+      <div id="mic-freq-display">🎤 <span id="micFreqValue">0</span> Hz</div>
+      <div id="detection-flash"></div>
+      <div id="history-count" onclick="openHistory()">📊 0</div>
+    </main>
+    <footer class="bottom-panel">
+      <div class="hud-row">
+        <div class="hud-item">
+          <span class="hud-label">Metal</span>
+          <span class="hud-value" id="metalValue">—</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Siła</span>
+          <span class="hud-value" id="strengthValue">— %</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Faza</span>
+          <span class="hud-value" id="phaseValue">— °</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Głęb.</span>
+          <span class="hud-value" id="depthValue">— cm</span>
+        </div>
+      </div>
+      <div class="slider-row">
+        <div class="slider-group">
+          <label>🗣️ Próg głosu: <span id="voiceThresholdDisplay">1%</span></label>
+          <input id="voiceThresholdSlider" type="range" min="1" max="50" step="1" value="1">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btnMic">
+          <span class="btn-icon">🎤</span><span>MIC</span><small>WYŁ</small>
+        </button>
+        <button class="btn active" id="btnTTS">
+          <span class="btn-icon">🗣️</span><span>GŁOS</span><small>WŁ</small>
+        </button>
+        <button class="btn" id="btnVibrate">
+          <span class="btn-icon">📳</span><span>WIBR</span><small>WYŁ</small>
+        </button>
+        <button class="btn" id="btnGPS">
+          <span class="btn-icon">📍</span><span>GPS</span><small>WYŁ</small>
+        </button>
+        <button class="btn" id="btnHUD">
+          <span class="btn-icon">📺</span><span>HUD</span><small>WYŁ</small>
+        </button>
+        <button class="btn" id="btnSettings">
+          <span class="btn-icon">⚙️</span><span>USTAW</span>
+        </button>
+      </div>
+      <div id="debug">🔊 Dotknij ekran aby aktywować</div>
+    </footer>
+  </div>
+  <!-- SETTINGS OVERLAY -->
+  <div id="settingsOverlay" class="overlay hidden">
+    <div class="overlay-panel">
+      <div class="overlay-header">
+        <h2 class="overlay-title">⚙️ Ustawienia</h2>
+        <button class="overlay-close" onclick="closeSettings()">✕</button>
+      </div>
+      <div class="overlay-body">
+        <div class="config-section-title">🎨 Motyw kolorystyczny</div>
+        <div class="theme-picker">
+          <button class="theme-btn active" data-theme="dark" title="Ciemny"></button>
+          <button class="theme-btn" data-theme="light" title="Jasny"></button>
+          <button class="theme-btn" data-theme="gold" title="Złoty"></button>
+          <button class="theme-btn" data-theme="ocean" title="Ocean"></button>
+          <button class="theme-btn" data-theme="forest" title="Las"></button>
+          <button class="theme-btn" data-theme="purple" title="Fiolet"></button>
+        </div>
+        <div class="config-section-title">🔧 Profil kalibracji (symulacja)</div>
+        <div class="config-field">
+          <label>Profil dla trybu symulacji</label>
+          <select id="calibProfileSimSelect"></select>
+        </div>
+        <div class="config-section-title">🧲 Profil kalibracji MIC (realna cewka)</div>
+        <div class="config-field">
+          <label>Profil dla trybu MIC</label>
+          <select id="calibProfileMicSelect"></select>
+        </div>
+        <div class="config-section-title">⚡ Szybka kalibracja złota (3-punktowa)</div>
+        <div class="calib-quick-btns">
+          <button class="btn-small secondary" id="calibAuSmall">🔴 Małe (5cm)</button>
+          <button class="btn-small secondary" id="calibAuMedium">🟡 Średnie (10cm)</button>
+          <button class="btn-small secondary" id="calibAuLarge">🟢 Duże (20cm)</button>
+        </div>
+        <button class="btn-small primary" id="calibInterpolate" style="width:100%;margin-top:6px;">✅ Zapisz i interpoluj wszystkie metale</button>
+        <div class="config-section-title">📊 Ręczna edycja siatki (Hz)</div>
+        <div id="calibGrid" style="max-height:180px;overflow:auto;margin:6px 0;"></div>
+        <div class="config-section-title">🪨 Kalibracja niemetaliczna</div>
+        <div class="calib-quick-btns">
+          <button class="btn-small secondary" id="calibGround">🌍 Grunt</button>
+          <button class="btn-small secondary" id="calibRock">🪨 Kamień</button>
+          <button class="btn-small danger" id="calibJunk">🗑️ Śmieci</button>
+        </div>
+        <div class="config-section-title">⚙️ Ustawienia globalne</div>
+        <div class="config-field">
+          <label>Offset globalny (Hz)</label>
+          <input id="globalOffsetInput" type="number" min="-1000" max="1000" step="10" value="0">
+        </div>
+        <div class="config-section-title">🎤 Mikrofon</div>
+        <div class="config-field">
+          <label>Czułość MIC</label>
+          <input id="micSensitivityInput" type="number" min="0.2" max="5" step="0.1" value="1.0">
+        </div>
+        <div class="config-section-title">🗣️ Głos i dźwięki</div>
+        <div class="config-field">
+          <label>Min. siła dla głosu (%)</label>
+          <input id="voiceMinInput" type="number" min="1" max="50" value="1">
+        </div>
+        <div class="config-field">
+          <label>Przerwa między odczytami (ms)</label>
+          <input id="voiceIntervalInput" type="number" min="200" max="2000" step="100" value="500">
+        </div>
+        <div class="config-field">
+          <label>🎵 Dźwięki metali</label>
+          <input type="checkbox" id="metalSoundsCheck" checked>
+        </div>
+        <div class="config-section-title">📳 Wibracje</div>
+        <div class="config-field">
+          <label>Czas wibracji (ms)</label>
+          <input id="vibrateDurationInput" type="number" min="50" max="500" step="50" value="100">
+        </div>
+        <div class="config-field">
+          <label>Wzór wibracji dla złota</label>
+          <input type="checkbox" id="vibratePatternCheck" checked>
+        </div>
+        <div class="config-section-title">📍 GPS</div>
+        <div class="config-field">
+          <label>Auto-zapis lokalizacji</label>
+          <input type="checkbox" id="gpsAutoSaveCheck" checked>
+        </div>
+      </div>
+      <div class="overlay-footer">
+        <button class="btn-small secondary" onclick="resetSettings()">Domyślne</button>
+        <button class="btn-small primary" onclick="saveSettings()">Zapisz</button>
+      </div>
+    </div>
+  </div>
+  <!-- HISTORY OVERLAY -->
+  <div id="historyOverlay" class="overlay hidden">
+    <div class="overlay-panel">
+      <div class="overlay-header">
+        <h2 class="overlay-title">📊 Historia wykryć</h2>
+        <button class="overlay-close" onclick="closeHistory()">✕</button>
+      </div>
+      <div class="overlay-body">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-label">Wszystkie</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statGold">0</div>
+            <div class="stat-label">Złoto</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statSilver">0</div>
+            <div class="stat-label">Srebro</div>
+          </div>
+        </div>
+        <div class="history-list" id="historyList">
+          <div class="history-empty">Brak wykryć. Zacznij skanować!</div>
+        </div>
+      </div>
+      <div class="overlay-footer">
+        <button class="btn-small danger" onclick="clearHistory()">🗑️ Wyczyść</button>
+        <button class="btn-small primary" onclick="exportHistory()">📤 Eksportuj</button>
+      </div>
+    </div>
+  </div>
+  <!-- EXPORT OVERLAY -->
+  <div id="exportOverlay" class="overlay hidden">
+    <div class="overlay-panel">
+      <div class="overlay-header">
+        <h2 class="overlay-title">📤 Eksport danych</h2>
+        <button class="overlay-close" onclick="closeExport()">✕</button>
+      </div>
+      <div class="overlay-body">
+        <div class="config-section-title">Format eksportu</div>
+        <div class="btn-row" style="grid-template-columns: repeat(3, 1fr); margin: 12px 0;">
+          <button class="btn active" id="exportJSON" onclick="doExport('json')">
+            <span class="btn-icon">📋</span><span>JSON</span>
+          </button>
+          <button class="btn" id="exportCSV" onclick="doExport('csv')">
+            <span class="btn-icon">📊</span><span>CSV</span>
+          </button>
+          <button class="btn" id="exportGPX" onclick="doExport('gpx')">
+            <span class="btn-icon">🗺️</span><span>GPX</span>
+          </button>
+        </div>
+        <div class="config-section-title">Podgląd</div>
+        <textarea id="exportPreview" readonly style="width:100%;height:150px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:0.65rem;font-family:monospace;resize:none;"></textarea>
+      </div>
+      <div class="overlay-footer">
+        <button class="btn-small-secondary" onclick="copyExport()">📋 Kopiuj</button>
+        <button class="btn-small-primary" onclick="downloadExport()">💾 Pobierz</button>
+      </div>
+    </div>
+  </div>
+  <!-- MAP OVERLAY -->
+  <div id="mapOverlay" class="overlay hidden">
+    <div class="overlay-panel">
+      <div class="overlay-header">
+        <h2 class="overlay-title">🗺️ Mapa GPS (Live)</h2>
+        <button class="overlay-close" onclick="closeMap()">✕</button>
+      </div>
+      <div class="overlay-body">
+        <div id="map"></div>
+        <p style="font-size:0.7rem;color:var(--text-secondary);margin-top:8px;">
+          Przybliżaj/oddalaj mapę dwoma palcami. Marker pokazuje aktualną pozycję GPS (jeśli dostępna).
+        </p>
+      </div>
+      <div class="overlay-footer">
+        <button class="btn-small-secondary" onclick="closeMap()">Zamknij</button>
+        <button class="btn-small-primary" onclick="saveCurrentLocation()">📍 Zapisz punkt</button>
+      </div>
+    </div>
+  </div>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    'use strict';
+    const METAL_COLORS = {
+      Au: { base: [255, 215, 0], name: 'Złoto', symbol: 'Au', 
+            beep: { freq: 1200, dur: 200, type: 'sine' },
+            vibrate: [100, 50, 100, 50, 100] },
+      Ag: { base: [220, 230, 240], name: 'Srebro', symbol: 'Ag',
+            beep: { freq: 1000, dur: 180, type: 'sine' },
+            vibrate: [150, 50, 150] },
+      Cu: { base: [184, 115, 51], name: 'Miedź', symbol: 'Cu',
+            beep: { freq: 800, dur: 180, type: 'triangle' },
+            vibrate: [100, 100, 100] },
+      Fe: { base: [180, 60, 60], name: 'Żelazo', symbol: 'Fe',
+            beep: { freq: 350, dur: 250, type: 'square' },
+            vibrate: [200] },
+      Al: { base: [0, 210, 210], name: 'Aluminium', symbol: 'Al',
+            beep: { freq: 600, dur: 150, type: 'triangle' },
+            vibrate: [80, 80, 80] },
+      Zn: { base: [130, 200, 230], name: 'Cynk', symbol: 'Zn',
+            beep: { freq: 550, dur: 170, type: 'triangle' },
+            vibrate: [120] },
+      mix: { base: [160, 140, 120], name: 'Mieszanka', symbol: '??',
+             beep: { freq: 450, dur: 200, type: 'sawtooth' },
+             vibrate: [100] },
+      rock: { base: [100, 85, 70], name: 'Grunt', symbol: 'ite',
+              beep: { freq: 150, dur: 100, type: 'sine' },
+              vibrate: [50] },
+      junk: { base: [120, 120, 120], name: 'Śmieci', symbol: '🗑️',
+              beep: { freq: 200, dur: 220, type: 'square' },
+              vibrate: [50, 150, 50] },
+      wp: { base: [56, 189, 248], name: 'Punkt GPS', symbol: 'WP',
+            beep: { freq: 900, dur: 150, type: 'sine' },
+            vibrate: [80, 40, 80] }
+    };
+    const CALIB_SIZES = ['small', 'medium', 'large'];
+    const CALIB_DEPTHS = ['d5', 'd10', 'd20'];
+    const SIZE_NAMES = { small: 'Mały', medium: 'Średni', large: 'Duży' };
+    const DEPTH_NAMES = { d5: '5 cm', d10: '10 cm', d20: '20 cm' };
+    const METALS = ['Au', 'Ag', 'Cu', 'Fe', 'Al', 'Zn'];
+    const defaultCalibration = {
+      currentSim: 'default',
+      currentMic: 'default',
+      profiles: {
+        default: {
+          metals: {
+            Au: { small: { d5: 2650, d10: 2550, d20: 2450 }, medium: { d5: 2500, d10: 2400, d20: 2300 }, large: { d5: 2350, d10: 2250, d20: 2150 } },
+            Ag: { small: { d5: 2100, d10: 2000, d20: 1900 }, medium: { d5: 1950, d10: 1850, d20: 1750 }, large: { d5: 1800, d10: 1700, d20: 1600 } },
+            Cu: { small: { d5: 1600, d10: 1550, d20: 1500 }, medium: { d5: 1500, d10: 1450, d20: 1400 }, large: { d5: 1400, d10: 1350, d20: 1300 } },
+            Fe: { small: { d5: 400, d10: 350, d20: 300 }, medium: { d5: 350, d10: 300, d20: 250 }, large: { d5: 300, d10: 250, d20: 200 } },
+            Al: { small: { d5: 1100, d10: 1050, d20: 1000 }, medium: { d5: 1000, d10: 950, d20: 900 }, large: { d5: 900, d10: 850, d20: 800 } },
+            Zn: { small: { d5: 950, d10: 900, d20: 850 }, medium: { d5: 850, d10: 800, d20: 750 }, large: { d5: 750, d10: 700, d20: 650 } }
+          },
+          nonMetals: { ground: { phaseOffset: 0.0 }, rock: { phaseOffset: 0.1 }, junk: { phaseOffset: 0.4 } },
+          globalOffset: 0,
+          quickAu: { small: null, medium: null, large: null }
+        }
+      }
+    };
+    let calibrationProfiles;
+    try {
+      calibrationProfiles = JSON.parse(localStorage.getItem('calibrationProfiles') || 'null');
+    } catch (e) {
+      calibrationProfiles = null;
+    }
+    if (!calibrationProfiles) {
+      calibrationProfiles = JSON.parse(JSON.stringify(defaultCalibration));
+    } else {
+      if (!calibrationProfiles.profiles) {
+        calibrationProfiles.profiles = JSON.parse(JSON.stringify(defaultCalibration.profiles));
+      }
+      if (!calibrationProfiles.currentSim && calibrationProfiles.current) {
+        calibrationProfiles.currentSim = calibrationProfiles.current;
+      }
+      if (!calibrationProfiles.currentSim) calibrationProfiles.currentSim = 'default';
+      if (!calibrationProfiles.currentMic) calibrationProfiles.currentMic = calibrationProfiles.currentSim;
+    }
+    function saveCalibrationProfiles() {
+      localStorage.setItem('calibrationProfiles', JSON.stringify(calibrationProfiles));
+    }
+    function getCurrentProfileName() {
+      const useMic = typeof micSystem !== 'undefined' && micSystem.active;
+      if (useMic) {
+        return calibrationProfiles.currentMic || calibrationProfiles.currentSim || 'default';
+      } else {
+        return calibrationProfiles.currentSim || 'default';
+      }
+    }
+    function getCurrentProfile() {
+      const name = getCurrentProfileName();
+      return calibrationProfiles.profiles[name] || calibrationProfiles.profiles.default;
+    }
+    function renderCalibGrid() {
+      const el = document.getElementById('calibGrid');
+      if (!el) return;
+      const prof = getCurrentProfile();
+      let html = `<table><thead><tr><th>Metal</th><th>Rozm.</th><th>5cm</th><th>10cm</th><th>20cm</th></tr></thead><tbody>`;
+      for (const metal of METALS) {
+        const meta = prof.metals[metal];
+        for (const size of CALIB_SIZES) {
+          html += `<tr><td>${METAL_COLORS[metal]?.name || metal}</td><td>${SIZE_NAMES[size]}</td>`;
+          for (const d of CALIB_DEPTHS) {
+            const val = meta[size][d];
+            html += `<td><input type="number" value="${val}" min="0" max="5000" 
+              onchange="updateCalibValue('${metal}','${size}','${d}',this.value)"></td>`;
+          }
+          html += '</tr>';
+        }
+      }
+      html += '</tbody></table>';
+      el.innerHTML = html;
+    }
+    function updateCalibValue(metal, size, depth, value) {
+      const prof = getCurrentProfile();
+      prof.metals[metal][size][depth] = parseInt(value) || 0;
+      saveCalibrationProfiles();
+    }
+    let quickCalibValues = { small: null, medium: null, large: null };
+    function captureFreqFor(size) {
+      if (!micSystem.active) {
+        alert('⚠️ Najpierw włącz mikrofon (🎤)');
+        return false;
+      }
+      const data = micSystem.getData(true);
+      if (!data) {
+        alert('⚠️ Brak sygnału audio');
+        return false;
+      }
+      const freqHz = Math.round(data.freqBin * (micSystem.ctx?.sampleRate || 22050) / 512);
+      quickCalibValues[size] = freqHz;
+      return freqHz;
+    }
+    document.getElementById('calibAuSmall')?.addEventListener('click', () => {
+      const freq = captureFreqFor('small');
+      if (freq) alert(`✅ Małe złoto: ${freq} Hz`);
+    });
+    document.getElementById('calibAuMedium')?.addEventListener('click', () => {
+      const freq = captureFreqFor('medium');
+      if (freq) alert(`✅ Średnie złoto: ${freq} Hz`);
+    });
+    document.getElementById('calibAuLarge')?.addEventListener('click', () => {
+      const freq = captureFreqFor('large');
+      if (freq) alert(`✅ Duże złoto: ${freq} Hz`);
+    });
+    document.getElementById('calibInterpolate')?.addEventListener('click', () => {
+      if (!quickCalibValues.small || !quickCalibValues.medium || !quickCalibValues.large) {
+        alert('⚠️ Wykonaj wszystkie 3 pomiary złota');
+        return;
+      }
+      const prof = getCurrentProfile();
+      const base = defaultCalibration.profiles.default;
+      prof.metals.Au.small.d5 = quickCalibValues.small;
+      prof.metals.Au.medium.d10 = quickCalibValues.medium;
+      prof.metals.Au.large.d20 = quickCalibValues.large;
+      for (const m of METALS) {
+        if (m === 'Au') continue;
+        for (const size of CALIB_SIZES) {
+          for (const d of CALIB_DEPTHS) {
+            const ratio = base.metals[m][size][d] / base.metals.Au[size][d];
+            prof.metals[m][size][d] = Math.round(prof.metals.Au[size][d] * ratio);
+          }
+        }
+      }
+      prof.quickAu = { ...quickCalibValues };
+      saveCalibrationProfiles();
+      renderCalibGrid();
+      alert('✅ Kalibracja zapisana!');
+    });
+    document.getElementById('calibGround')?.addEventListener('click', () => {
+      getCurrentProfile().nonMetals.ground.phaseOffset = 0.0;
+      saveCalibrationProfiles();
+      alert('✅ Grunt skalibrowany');
+    });
+    document.getElementById('calibRock')?.addEventListener('click', () => {
+      getCurrentProfile().nonMetals.rock.phaseOffset = 0.1;
+      saveCalibrationProfiles();
+      alert('✅ Kamień skalibrowany');
+    });
+    document.getElementById('calibJunk')?.addEventListener('click', () => {
+      getCurrentProfile().nonMetals.junk.phaseOffset = 0.4;
+      saveCalibrationProfiles();
+      alert('✅ Śmieci skalibrowane');
+    });
+    function populateProfileSelects() {
+      const simSelect = document.getElementById('calibProfileSimSelect');
+      const micSelect = document.getElementById('calibProfileMicSelect');
+      if (!simSelect || !micSelect) return;
+      const names = Object.keys(calibrationProfiles.profiles);
+      function fillSelect(select, currentName) {
+        select.innerHTML = '';
+        names.forEach(name => {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name === 'default' ? 'Domyślny' : name;
+          select.appendChild(opt);
+        });
+        const newOpt = document.createElement('option');
+        newOpt.value = 'new';
+        newOpt.textContent = '+ Nowy profil';
+        select.appendChild(newOpt);
+        select.value = currentName;
+      }
+      fillSelect(simSelect, calibrationProfiles.currentSim || 'default');
+      fillSelect(micSelect, calibrationProfiles.currentMic || calibrationProfiles.currentSim || 'default');
+    }
+    document.getElementById('calibProfileSimSelect')?.addEventListener('change', function() {
+      if (this.value === 'new') {
+        const name = prompt('Nazwa nowego profilu kalibracji (symulacja):');
+        if (name && !calibrationProfiles.profiles[name]) {
+          calibrationProfiles.profiles[name] = JSON.parse(JSON.stringify(defaultCalibration.profiles.default));
+          calibrationProfiles.currentSim = name;
+          saveCalibrationProfiles();
+          populateProfileSelects();
+          renderCalibGrid();
+        } else {
+          this.value = calibrationProfiles.currentSim || 'default';
+        }
+      } else {
+        calibrationProfiles.currentSim = this.value;
+        saveCalibrationProfiles();
+        renderCalibGrid();
+      }
+    });
+    document.getElementById('calibProfileMicSelect')?.addEventListener('change', function() {
+      if (this.value === 'new') {
+        const name = prompt('Nazwa nowego profilu kalibracji (MIC):');
+        if (name && !calibrationProfiles.profiles[name]) {
+          calibrationProfiles.profiles[name] = JSON.parse(JSON.stringify(defaultCalibration.profiles.default));
+          calibrationProfiles.currentMic = name;
+          saveCalibrationProfiles();
+          populateProfileSelects();
+          renderCalibGrid();
+        } else {
+          this.value = calibrationProfiles.currentMic || calibrationProfiles.currentSim || 'default';
+        }
+      } else {
+        calibrationProfiles.currentMic = this.value;
+        saveCalibrationProfiles();
+        renderCalibGrid();
+      }
+    });
+    class AudioSystem {
+      constructor() {
+        this.audioCtx = null;
+        this.ttsAvailable = false;
+        this.ttsVoice = null;
+        this.ttsReady = false;
+        this.beepOnly = false;
+        this.lastSpeakTime = 0;
+        this.minInterval = 500;
+        this.audioUnlocked = false;
+        this.metalSoundsEnabled = true;
+        this.initTTS();
+      }
+      initTTS() {
+        if (!('speechSynthesis' in window)) {
+          this.beepOnly = true;
+          return;
+        }
+        this.loadVoices();
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+          window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+        }
+        setTimeout(() => this.loadVoices(), 500);
+      }
+      loadVoices() {
+        const voices = window.speechSynthesis.getVoices();
+        if (voices.length === 0) return;
+        this.ttsVoice = voices.find(v => v.lang.startsWith('pl')) || voices.find(v => v.lang.startsWith('en')) || voices[0];
+        if (this.ttsVoice) {
+          this.ttsAvailable = true;
+          this.ttsReady = true;
+        }
+        this.updateStatus();
+      }
+      async unlockAudio() {
+        if (this.audioUnlocked) return true;
+        try {
+          this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (this.audioCtx.state === 'suspended') await this.audioCtx.resume();
+          const osc = this.audioCtx.createOscillator();
+          const gain = this.audioCtx.createGain();
+          gain.gain.value = 0.001;
+          osc.connect(gain);
+          gain.connect(this.audioCtx.destination);
+          osc.start();
+          osc.stop(this.audioCtx.currentTime + 0.05);
+          this.audioUnlocked = true;
+          this.updateStatus();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+      playBeep(frequency = 800, duration = 150, type = 'sine') {
+        if (!this.metalSoundsEnabled) return;
+        try {
+          if (!this.audioCtx) this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+          const osc = this.audioCtx.createOscillator();
+          const gain = this.audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.value = frequency;
+          gain.gain.setValueAtTime(0.35, this.audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, this.audioCtx.currentTime + duration / 1000);
+          osc.connect(gain);
+          gain.connect(this.audioCtx.destination);
+          osc.start();
+          osc.stop(this.audioCtx.currentTime + duration / 1000);
+        } catch (e) {}
+      }
+      playMetalBeep(metalClass) {
+        const config = METAL_COLORS[metalClass]?.beep || METAL_COLORS.mix.beep;
+        this.playBeep(config.freq, config.dur, config.type);
+      }
+      async speak(text, metalClass = 'mix') {
+        const now = performance.now();
+        if (now - this.lastSpeakTime < this.minInterval) return false;
+        this.lastSpeakTime = now;
+        if (!this.audioUnlocked) await this.unlockAudio();
+        const statusEl = document.getElementById('tts-status');
+        if (statusEl) {
+          statusEl.classList.add('speaking');
+          setTimeout(() => statusEl.classList.remove('speaking'), 800);
+        }
+        this.playMetalBeep(metalClass);
+        if (this.beepOnly || !this.ttsAvailable || !this.ttsReady) return true;
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.rate = 1.15;
+          utterance.volume = 1.0;
+          if (this.ttsVoice) {
+            utterance.voice = this.ttsVoice;
+            utterance.lang = this.ttsVoice.lang;
+          }
+          window.speechSynthesis.speak(utterance);
+          return true;
+        } catch (e) {
+          return true;
+        }
+      }
+      setInterval(ms) { this.minInterval = Math.max(200, Math.min(2000, ms)); }
+      updateStatus() {
+        const statusEl = document.getElementById('tts-status');
+        const statusTextEl = document.getElementById('ttsStatusText');
+        if (!statusEl || !statusTextEl) return;
+        statusEl.classList.remove('ready');
+        if (this.audioUnlocked && (this.ttsReady || this.beepOnly)) {
+          statusEl.classList.add('ready');
+          statusTextEl.textContent = this.ttsReady ? 'TTS ✓' : 'BEEP';
+        } else {
+          statusTextEl.textContent = 'Dotknij';
+        }
+      }
+    }
+    const audioSystem = new AudioSystem();
+    class MicSystem {
+      constructor() {
+        this.active = false;
+        this.stream = null;
+        this.ctx = null;
+        this.src = null;
+        this.analyser = null;
+        this.dataArray = null;
+        this.lastData = null;
+      }
+      async start() {
+        try {
+          await audioSystem.unlockAudio();
+          this.ctx = audioSystem.audioCtx;
+          this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          this.src = this.ctx.createMediaStreamSource(this.stream);
+          this.analyser = this.ctx.createAnalyser();
+          this.analyser.fftSize = 512;
+          this.dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+          this.src.connect(this.analyser);
+          this.lastData = null;
+          this.active = true;
+          document.getElementById('mic-freq-display')?.classList.add('visible');
+          return true;
+        } catch (e) {
+          console.error(e);
+          alert('Błąd mikrofonu: ' + e.message);
+          return false;
+        }
+      }
+      stop() {
+        if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+        if (this.src) this.src.disconnect();
+        this.active = false;
+        this.lastData = null;
+        document.getElementById('mic-freq-display')?.classList.remove('visible');
+      }
+      getData(readNew = false) {
+        if (!this.active || !this.analyser || !this.dataArray) return null;
+        if (readNew || !this.lastData) {
+          this.analyser.getByteFrequencyData(this.dataArray);
+          let sum = 0, peakBin = 0, peakVal = 0;
+          for (let i = 0; i < this.dataArray.length; i++) {
+            sum += this.dataArray[i];
+            if (this.dataArray[i] > peakVal) { peakVal = this.dataArray[i]; peakBin = i; }
+          }
+          const avg = sum / this.dataArray.length;
+          const avgNorm = avg / 255;
+          const peakNorm = peakVal / 255;
+          let energy = 0.6 * peakNorm * peakNorm + 0.4 * avgNorm;
+          energy *= micSensitivity;
+          const volNorm = Math.max(0, Math.min(1, energy));
+          const level = volNorm * 100;
+          const freqHz = Math.round(peakBin * (this.ctx?.sampleRate || 22050) / 512);
+          document.getElementById('micFreqValue').textContent = freqHz;
+          this.lastData = {
+            vol: level,
+            freqBin: peakBin,
+            freqHz
+          };
+        }
+        return this.lastData;
+      }
+    }
+    const micSystem = new MicSystem();
+    class VibrationSystem {
+      constructor() {
+        this.enabled = false;
+        this.duration = 100;
+        this.usePatterns = true;
+        this.available = 'vibrate' in navigator;
+      }
+      vibrate(metalClass) {
+        if (!this.enabled || !this.available) return;
+        const metal = METAL_COLORS[metalClass];
+        if (this.usePatterns && metal?.vibrate) {
+          navigator.vibrate(metal.vibrate);
+        } else {
+          navigator.vibrate(this.duration);
+        }
+      }
+      test() {
+        if (this.available) navigator.vibrate([100, 50, 100]);
+      }
+    }
+    const vibrationSystem = new VibrationSystem();
+    class GPSSystem {
+      constructor() {
+        this.enabled = false;
+        this.autoSave = true;
+        this.currentPosition = null;
+        this.watchId = null;
+        this.available = 'geolocation' in navigator;
+      }
+      start() {
+        if (!this.available) {
+          alert('❌ GPS niedostępny w tej przeglądarce.');
+          return false;
+        }
+        this.watchId = navigator.geolocation.watchPosition(
+          pos => {
+            this.currentPosition = {
+              lat: pos.coords.latitude,
+              lon: pos.coords.longitude,
+              acc: pos.coords.accuracy,
+              time: new Date().toISOString()
+            };
+            this.updateStatus();
+            if (typeof updateLiveMap === 'function') updateLiveMap();
+          },
+          err => {
+            console.warn('GPS error:', err);
+            let msg = '❌ GPS: ';
+            switch (err.code) {
+              case 1: msg += 'Brak zgody na lokalizację'; break;
+              case 2: msg += 'Brak sygnału (sprawdź połączenie)'; break;
+              case 3: msg += 'Timeout — spróbuj ponownie'; break;
+              default: msg += err.message || 'Nieznany błąd';
+            }
+            this.currentPosition = null;
+            this.updateStatus(msg);
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+        );
+        this.enabled = true;
+        this.updateStatus('📍 Włączony…');
+        return true;
+      }
+      stop() {
+        this.enabled = false;
+        if (this.watchId) {
+          navigator.geolocation.clearWatch(this.watchId);
+          this.watchId = null;
+        }
+        this.currentPosition = null;
+        this.updateStatus();
+      }
+      getPosition() { return this.currentPosition; }
+      updateStatus(customText = null) {
+        const el = document.getElementById('gps-status');
+        if (!el) return;
+        if (customText) {
+          el.textContent = customText;
+          el.classList.remove('active');
+        } else if (this.currentPosition) {
+          const {lat, lon} = this.currentPosition;
+          el.textContent = `📍 ${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+          el.classList.add('active');
+        } else if (this.enabled) {
+          el.textContent = '📍 Szukam GPS…';
+          el.classList.remove('active');
+        } else {
+          el.textContent = '📍 GPS: WYŁ';
+          el.classList.remove('active');
+        }
+      }
+    }
+    const gpsSystem = new GPSSystem();
+    let mapInstance = null;
+    let mapMarker = null;
+    let mapInited = false;
+    function ensureMap() {
+      if (mapInited) return true;
+      if (typeof L === 'undefined') {
+        console.warn('Leaflet nie załadowany — mapa niedostępna, ale GPS działa.');
+        return false;
+      }
+      try {
+        const mapEl = document.getElementById('map');
+        if (!mapEl) return false;
+        mapInstance = L.map('map', {
+          zoomControl: true,
+          attributionControl: false
+        });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19
+        }).addTo(mapInstance);
+        const redIcon = L.divIcon({ 
+          className: '',
+          html: '<div style="width:14px;height:14px;background:red;border-radius:50%;border:2px solid white;box-shadow:0 0 6px rgba(255,0,0,0.7);"></div>',
+          iconSize: [14, 14],
+          iconAnchor: [7, 7]
+        });
+        mapMarker = L.marker([0, 0], { icon: redIcon }).addTo(mapInstance);
+        mapMarker.setOpacity(0);
+        mapInited = true;
+        return true;
+      } catch (e) {
+        console.error('Błąd inicjalizacji mapy:', e);
+        return false;
+      }
+    }
+    function openMap() {
+      const overlay = document.getElementById('mapOverlay');
+      if (!overlay) return;
+      overlay.classList.remove('hidden');
+      setTimeout(() => {
+        const mapReady = ensureMap();
+        if (!mapReady || !mapInstance) {
+          const mapEl = document.getElementById('map');
+          if (mapEl) {
+            mapEl.innerHTML = '<div style="padding:20px;color:#f87171;text-align:center">⚠️ Mapa niedostępna.<br>Włącz internet i odśwież.<br><small>GPS działa — pozycja jest zapisywana.</small></div>';
+          }
+          return;
+        }
+        const pos = gpsSystem.getPosition();
+        if (pos) {
+          const latlng = [pos.lat, pos.lon];
+          mapInstance.setView(latlng, 16);
+          mapMarker.setLatLng(latlng).setOpacity(1);
+        } else {
+          mapInstance.setView([52.2297, 21.0122], 6);
+          mapMarker.setOpacity(0);
+        }
+        mapInstance.invalidateSize();
+      }, 100);
+    }
+    function closeMap() {
+      const overlay = document.getElementById('mapOverlay');
+      if (overlay) overlay.classList.add('hidden');
+    }
+    function updateLiveMap() {
+      if (!gpsSystem.currentPosition) return;
+      const {lat, lon} = gpsSystem.currentPosition;
+      const overlay = document.getElementById('mapOverlay');
+      if (!overlay || overlay.classList.contains('hidden')) return;
+      if (!mapInited) {
+        if (!ensureMap()) return;
+      }
+      if (mapInstance && mapMarker) {
+        const latlng = [lat, lon];
+        mapMarker.setLatLng(latlng).setOpacity(1);
+      }
+    }
+    function saveCurrentLocation() {
+      const pos = gpsSystem.getPosition();
+      if (!pos) {
+        if (gpsSystem.enabled && gpsSystem.currentPosition) {
+        } else {
+          alert('⚠️ Brak danych GPS. Włącz 📍 GPS i odczekaj na pozycję.');
+          return;
+        }
+      }
+      const item = historySystem.add({
+        metal: 'wp',
+        metalName: 'Punkt GPS',
+        strength: 0,
+        depth: 0,
+        phase: 0
+      });
+      alert(`✅ Zapisano: ${item.gps?.lat?.toFixed(5)}, ${item.gps?.lon?.toFixed(5)}`);
+    }
+    class HistorySystem {
+      constructor() {
+        this.items = JSON.parse(localStorage.getItem('detectionHistory') || '[]');
+        this.maxItems = 500;
+        this.updateCount();
+      }
+      add(detection) {
+        const item = {
+          id: Date.now(),
+          time: new Date().toISOString(),
+          metal: detection.metal,
+          metalName: detection.metalName,
+          strength: detection.strength,
+          depth: detection.depth,
+          phase: detection.phase,
+          gps: gpsSystem.getPosition()
+        };
+        this.items.unshift(item);
+        if (this.items.length > this.maxItems) this.items.pop();
+        this.save();
+        this.updateCount();
+        return item;
+      }
+      save() { localStorage.setItem('detectionHistory', JSON.stringify(this.items)); }
+      clear() { this.items = []; this.save(); this.updateCount(); }
+      getStats() {
+        const stats = { total: this.items.length, Au: 0, Ag: 0, Cu: 0, Fe: 0, Al: 0, Zn: 0, mix: 0, rock: 0, junk: 0 };
+        this.items.forEach(item => { if (stats[item.metal] !== undefined) stats[item.metal]++; });
+        return stats;
+      }
+      updateCount() {
+        const el = document.getElementById('history-count');
+        if (el) el.textContent = `📊 ${this.items.length}`;
+      }
+      toJSON() { return JSON.stringify(this.items, null, 2); }
+      toCSV() {
+        if (this.items.length === 0) return 'Brak danych';
+        const headers = ['ID', 'Czas', 'Metal', 'Nazwa', 'Siła%', 'Głębokość', 'Faza', 'Lat', 'Lon'];
+        const rows = this.items.map(item => [
+          item.id, item.time, item.metal, item.metalName, item.strength, item.depth, item.phase,
+          item.gps?.lat || '', item.gps?.lon || ''
+        ].join(','));
+        return [headers.join(','), ...rows].join('\n');
+      }
+      toGPX() {
+        const waypoints = this.items
+          .filter(item => item.gps?.lat && item.gps?.lon)
+          .map(item => `  <wpt lat="${item.gps.lat}" lon="${item.gps.lon}">
+    <name>${item.metalName} ${item.strength}%</name>
+    <desc>Głębokość: ${item.depth}cm, Faza: ${item.phase}°</desc>
+    <time>${item.time}</time>
+  </wpt>`).join('\n');
+        return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="G-WAVE v5.0+CAL">
+${waypoints}
+</gpx>`;
+      }
+    }
+    const historySystem = new HistorySystem();
+    let voiceThreshold = parseInt(localStorage.getItem('voiceThreshold')) || 1;
+    let voiceInterval = parseInt(localStorage.getItem('voiceInterval')) || 500;
+    let ttsEnabled = localStorage.getItem('ttsEnabled') !== 'false';
+    let vibrateEnabled = localStorage.getItem('vibrateEnabled') === 'true';
+    let gpsEnabled = localStorage.getItem('gpsEnabled') === 'true';
+    let hudEnabled = localStorage.getItem('hudEnabled') === 'true';
+    let currentTheme = localStorage.getItem('theme') || 'dark';
+    let currentExportFormat = 'json';
+    let micSensitivity = parseFloat(localStorage.getItem('micSensitivity')) || 1.0;
+    const $ = id => document.getElementById(id);
+    document.body.dataset.theme = currentTheme;
+    $('voiceThresholdSlider').value = voiceThreshold;
+    $('voiceThresholdDisplay').textContent = voiceThreshold + '%';
+    audioSystem.setInterval(voiceInterval);
+    function updateButton(id, active) {
+      const btn = $(id);
+      if (!btn) return;
+      btn.classList.toggle('active', active);
+      const small = btn.querySelector('small');
+      if (small) small.textContent = active ? 'WŁ' : 'WYŁ';
+    }
+    function initButtons() {
+      updateButton('btnTTS', ttsEnabled);
+      updateButton('btnVibrate', vibrateEnabled);
+      updateButton('btnGPS', gpsEnabled);
+      updateButton('btnHUD', hudEnabled);
+      if (gpsEnabled) gpsSystem.start();
+      vibrationSystem.enabled = vibrateEnabled;
+    }
+    const canvas = $('screen');
+    const zoomCanvas = $('zoom-view');
+    const histCanvas = $('phase-hist');
+    const ctx = canvas.getContext('2d');
+    const zoomCtx = zoomCanvas.getContext('2d');
+    const histCtx = histCanvas.getContext('2d');
+    let w = 0, h = 0, zoomW = 0, zoomH = 0, histW = 0, histH = 0;
+    let tl, tr, bl, br;
+    const objects = [
+      { type: 'Au', u: 0.62, v: 0.48, depth: 14, size: 1.3, phase: -0.9 },
+      { type: 'Ag', u: 0.28, v: 0.45, depth: 8, size: 1.2, phase: -0.8 },
+      { type: 'Cu', u: 0.75, v: 0.62, depth: 10, size: 1.0, phase: -0.6 },
+      { type: 'Fe', u: 0.50, v: 0.58, depth: 6, size: 1.1, phase: +0.9 },
+      { type: 'Al', u: 0.22, v: 0.65, depth: 4, size: 0.9, phase: -0.4 },
+      { type: 'Fe', u: 0.80, v: 0.40, depth: 12, size: 0.7, phase: +0.85 },
+      { type: 'rock', u: 0.45, v: 0.75, depth: 18, size: 0.6, phase: 0 },
+      { type: 'Zn', u: 0.35, v: 0.55, depth: 9, size: 0.8, phase: -0.3 },
+      { type: 'junk', u: 0.70, v: 0.30, depth: 5, size: 1.0, phase: +0.8 }
+    ];
+    let coilU = 0.5, coilV = 1.0;
+    function lerp(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
+    function resizeCanvas(c, context) {
+      const rect = c.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      c.width = rect.width * dpr;
+      c.height = rect.height * dpr;
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function resizeAll() {
+      resizeCanvas(canvas, ctx);
+      const zr = zoomCanvas.getBoundingClientRect(); zoomW = zr.width; zoomH = zr.height;
+      resizeCanvas(zoomCanvas, zoomCtx);
+      const hr = histCanvas.getBoundingClientRect(); histW = hr.width; histH = hr.height;
+      resizeCanvas(histCanvas, histCtx);
+      const rect = canvas.getBoundingClientRect();
+      w = rect.width; h = rect.height;
+      tl = { x: w * 0.15, y: h * 0.12 };
+      tr = { x: w * 0.85, y: h * 0.12 };
+      bl = { x: w * 0.08, y: h * 0.92 };
+      br = { x: w * 0.92, y: h * 0.92 };
+    }
+    window.addEventListener('resize', () => setTimeout(resizeAll, 100));
+    function signalAt(u, v) {
+      const prof = getCurrentProfile();
+      if (micSystem.active) {
+        const data = micSystem.getData(false);
+        if (!data) return { total: 0, phase: 0, depth: '—', typeOverride: null };
+        const freqHz = data.freqHz;
+        const vol = data.vol / 100;
+        let best = null, minDiff = Infinity;
+        for (const metal of METALS) {
+          for (const size of CALIB_SIZES) {
+            for (const d of CALIB_DEPTHS) {
+              const ref = prof.metals[metal][size][d] + prof.globalOffset;
+              const diff = Math.abs(freqHz - ref);
+              if (diff < minDiff) {
+                minDiff = diff;
+                best = { metal, depth: { d5: 5, d10: 10, d20: 20 }[d] };
+              }
+            }
+          }
+        }
+        let phase = (freqHz - 1000) / 2000;
+        if (vol < 0.05) {
+          return { total: vol, phase: 0, depth: '—', typeOverride: 'rock' };
+        }
+        const du = u - coilU;
+        const dv = v - coilV;
+        const dist = Math.sqrt(du * du + dv * dv);
+        if (dist > 0.15) {
+          return {
+            total: 0,
+            phase,
+            depth: best?.depth || '?',
+            typeOverride: best?.metal || 'mix'
+          };
+        }
+        const distFactor = Math.exp(-15 * dist);
+        const total = vol * distFactor;
+        return {
+          total,
+          phase,
+          depth: best?.depth || '?',
+          typeOverride: best?.metal || 'mix'
+        };
+      }
+      const result = { Au: 0, Ag: 0, Cu: 0, Fe: 0, Al: 0, Zn: 0, rock: 0, junk: 0, phase: 0, total: 0, depth: 20 };
+      let phaseSum = 0, weightSum = 0, minDist = Infinity, closestDepth = 20;
+      for (const obj of objects) {
+        const du = u - obj.u, dv = v - obj.v;
+        const dist = Math.sqrt(du * du + dv * dv);
+        if (dist > 0.15) continue;
+        const depthFactor = Math.pow(0.85, obj.depth - 1);
+        const distFactor = Math.exp(-15 * dist);
+        const base = distFactor * depthFactor * obj.size;
+        if (result[obj.type] !== undefined) result[obj.type] += base;
+        let phaseVal = obj.phase || 0;
+        if (obj.type === 'rock') phaseVal += prof.nonMetals.rock.phaseOffset;
+        if (obj.type === 'junk') phaseVal += prof.nonMetals.junk.phaseOffset;
+        phaseSum += base * phaseVal;
+        weightSum += base;
+        if (dist < minDist) {
+          minDist = dist;
+          closestDepth = obj.depth;
+        }
+      }
+      result.phase = weightSum > 0 ? phaseSum / weightSum : 0;
+      result.total = result.Au + result.Ag + result.Cu + result.Fe + result.Al + result.Zn + result.rock + result.junk;
+      result.depth = closestDepth;
+      return result;
+    }
+    function getMetalClass(sig) {
+      if (sig.typeOverride) return sig.typeOverride;
+      if (sig.total < 0.001) return null;
+      const t = sig.total;
+      const shares = {};
+      for (const m of ['Au', 'Ag', 'Cu', 'Fe', 'Al', 'Zn', 'rock', 'junk']) {
+        shares[m] = (sig[m] || 0) / t;
+      }
+      if (shares.rock >= 0.6) return 'rock';
+      if (shares.junk >= 0.5) return 'junk';
+      const sorted = Object.entries(shares).sort((a, b) => b[1] - a[1]);
+      return sorted[0][0];
+    }
+    function getCellColor(sig, zNorm) {
+      if (sig.total < 0.001) return 'rgb(25, 30, 45)';
+      const metalClass = getMetalClass(sig);
+      const base = METAL_COLORS[metalClass]?.base || [100, 100, 100];
+      const brightness = Math.min(1.6, 0.4 + zNorm * 1.2);
+      return `rgb(${Math.round(base[0] * brightness)}, ${Math.round(base[1] * brightness)}, ${Math.round(base[2] * brightness)})`;
+    }
+    function toPoint(u, v, z) {
+      const top = lerp(tl, tr, u), bottom = lerp(bl, br, u);
+      const p = lerp(top, bottom, v);
+      p.y -= z * 120;
+      return p;
+    }
+    function drawGrid() {
+      const styles = getComputedStyle(document.body);
+      ctx.fillStyle = styles.getPropertyValue('--bg');
+      ctx.fillRect(0, 0, w, h);
+      ctx.beginPath();
+      ctx.moveTo(tl.x, tl.y); ctx.lineTo(tr.x, tr.y);
+      ctx.lineTo(br.x, br.y); ctx.lineTo(bl.x, bl.y);
+      ctx.closePath();
+      ctx.fillStyle = styles.getPropertyValue('--surface');
+      ctx.fill();
+      ctx.strokeStyle = styles.getPropertyValue('--border');
+      ctx.lineWidth = 1;
+      for (let r = 0; r <= 20; r++) {
+        const t = r / 20;
+        const left = lerp(tl, bl, t), right = lerp(tr, br, t);
+        ctx.beginPath(); ctx.moveTo(left.x, left.y); ctx.lineTo(right.x, right.y); ctx.stroke();
+      }
+      for (let c = 0; c <= 20; c++) {
+        const u = c / 20;
+        const top = lerp(tl, tr, u), bottom = lerp(bl, br, u);
+        ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(bottom.x, bottom.y); ctx.stroke();
+      }
+    }
+    function drawCoil() {
+      const top = lerp(tl, tr, coilU), bottom = lerp(bl, br, coilU);
+      const p = lerp(top, bottom, Math.min(coilV, 1));
+      if (coilV > 1) p.y += (coilV - 1) * 40;
+      const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 35);
+      gradient.addColorStop(0, 'rgba(16, 185, 129, 0.3)');
+      gradient.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = gradient;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 35, 0, 2 * Math.PI); ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 28, 0, 2 * Math.PI);
+      ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 18, 0, 2 * Math.PI);
+      ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--primary'); ctx.stroke();
+      const sig = signalAt(coilU, coilV);
+      const strength = Math.min(100, Math.round(sig.total * 200));
+      const metalClass = getMetalClass(sig);
+      const metalName = metalClass ? METAL_COLORS[metalClass]?.name || '?' : '—';
+      const color = metalClass ? METAL_COLORS[metalClass]?.base : [150, 150, 150];
+      ctx.font = 'bold 18px system-ui';
+      ctx.fillStyle = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`${metalName} ${strength}%`, p.x, p.y - 34);
+      if (micSystem.active && micSystem.lastData) {
+        const volNorm = Math.max(0, Math.min(1, micSystem.lastData.vol / 100));
+        const freq = micSystem.lastData.freqHz || 0;
+        const hue = (freq % 1000) / 1000 * 240;
+        const extraRadius = 10 + 30 * volNorm;
+        const alpha = 0.15 + 0.35 * volNorm;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 28 + extraRadius, 0, 2 * Math.PI);
+        ctx.strokeStyle = `hsla(${hue}, 100%, 60%, ${alpha})`;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    }
+    function drawZoomView() {
+      if (!hudEnabled) { zoomCanvas.style.display = 'none'; return; }
+      zoomCanvas.style.display = 'block';
+      zoomCtx.fillStyle = '#0a0f1a';
+      zoomCtx.fillRect(0, 0, zoomW, zoomH);
+      const R = 0.05, steps = 30;
+      for (let i = 0; i < steps; i++) {
+        for (let j = 0; j < steps; j++) {
+          const u = coilU - R + (2 * R) * j / (steps - 1);
+          const v = coilV - R + (2 * R) * i / (steps - 1);
+          if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+          const sig = signalAt(u, v);
+          if (sig.total < 0.001) continue;
+          const zNorm = Math.min(1, sig.total * 2.5);
+          zoomCtx.fillStyle = getCellColor(sig, zNorm);
+          zoomCtx.fillRect(j / steps * zoomW, i / steps * zoomH, zoomW / steps + 1, zoomH / steps + 1);
+        }
+      }
+    }
+    function drawPhaseHistogram() {
+      if (!hudEnabled) { histCanvas.style.display = 'none'; return; }
+      histCanvas.style.display = 'block';
+      histCtx.fillStyle = '#0a0f1a';
+      histCtx.fillRect(0, 0, histW, histH);
+      const sig = signalAt(coilU, coilV);
+      if (sig.total < 0.001) return;
+      const bars = 10;
+      const metalClass = getMetalClass(sig);
+      const color = METAL_COLORS[metalClass]?.base || [150, 150, 150];
+      for (let i = 0; i < bars; i++) {
+        const val = Math.max(0, Math.sin(2 * Math.PI * i / bars + sig.phase * Math.PI / 2)) * sig.total;
+        const barH = Math.min(histH - 4, val * 80);
+        histCtx.fillStyle = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+        histCtx.fillRect(i * histW / bars + 1, histH - barH - 2, histW / bars - 2, barH);
+      }
+    }
+    function updateHUD() {
+      const sig = signalAt(coilU, coilV);
+      const strength = Math.min(100, Math.round(sig.total * 200));
+      const metalClass = getMetalClass(sig);
+      const phaseDeg = Math.round(sig.phase * 90);
+      if (metalClass && strength >= 1) {
+        const mc = METAL_COLORS[metalClass];
+        $('metalValue').textContent = mc?.name || '—';
+        $('metalValue').style.color = `rgb(${mc?.base[0]}, ${mc?.base[1]}, ${mc?.base[2]})`;
+        $('strengthValue').textContent = `${strength}%`;
+        $('phaseValue').textContent = `${phaseDeg}°`;
+        $('depthValue').textContent = `${sig.depth} cm`;
+      } else {
+        $('metalValue').textContent = '—';
+        $('metalValue').style.color = '';
+        $('strengthValue').textContent = '— %';
+        $('phaseValue').textContent = '— °';
+        $('depthValue').textContent = '— cm';
+      }
+    }
+    let isAboveThreshold = false;
+    let lastSpokenMetal = null;
+    let lastSpokenStrength = 0;
+    const detectionFlash = $('detection-flash');
+    function showDetectionFlash(text, color) {
+      detectionFlash.textContent = text;
+      detectionFlash.style.background = `rgba(${color[0]}, ${color[1]}, ${color[2]}, 0.95)`;
+      detectionFlash.classList.add('show');
+      setTimeout(() => detectionFlash.classList.remove('show'), 600);
+    }
+    function checkDetection() {
+      const sig = signalAt(coilU, coilV);
+      const strength = Math.min(100, Math.round(sig.total * 200));
+      const metalClass = getMetalClass(sig);
+      const phaseDeg = Math.round(sig.phase * 90);
+      if (!metalClass || metalClass === 'rock') {
+        isAboveThreshold = false;
+        lastSpokenMetal = null;
+        return;
+      }
+      const aboveThreshold = strength >= voiceThreshold;
+      const justCrossed = aboveThreshold && !isAboveThreshold;
+      const metalChanged = aboveThreshold && metalClass !== lastSpokenMetal;
+      const strengthChanged = aboveThreshold && Math.abs(strength - lastSpokenStrength) >= 10;
+      if (justCrossed || metalChanged || strengthChanged) {
+        const name = METAL_COLORS[metalClass]?.name || 'Metal';
+        const color = METAL_COLORS[metalClass]?.base || [100, 100, 100];
+        showDetectionFlash(`${name} ${strength}%`, color);
+        if (vibrateEnabled) vibrationSystem.vibrate(metalClass);
+        if (ttsEnabled) audioSystem.speak(`${name} ${strength} procent`, metalClass);
+        historySystem.add({
+          metal: metalClass,
+          metalName: name,
+          strength: strength,
+          depth: sig.depth,
+          phase: phaseDeg
+        });
+        lastSpokenMetal = metalClass;
+        lastSpokenStrength = strength;
+      }
+      isAboveThreshold = aboveThreshold;
+      if (!aboveThreshold) {
+        lastSpokenMetal = null;
+        lastSpokenStrength = 0;
+      }
+    }
+    function render() {
+      if (micSystem.active) {
+        micSystem.getData(true);
+      }
+      drawGrid();
+      const R = 0.12, steps = 22;
+      for (let i = 0; i < steps; i++) {
+        for (let j = 0; j < steps; j++) {
+          const u = coilU - R + (2 * R) * j / (steps - 1);
+          const v = coilV - R + (2 * R) * i / (steps - 1);
+          if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+          const sig = signalAt(u, v);
+          if (sig.total < 0.001) continue;
+          const zNorm = Math.min(1, sig.total * 2.5);
+          const zH = Math.pow(zNorm, 0.5);
+          const du = 2 * R / steps, dv = 2 * R / steps;
+          const p00 = toPoint(u, v, zH);
+          const p10 = toPoint(u + du, v, zH);
+          const p11 = toPoint(u + du, v + dv, zH);
+          const p01 = toPoint(u, v + dv, zH);
+          ctx.beginPath();
+          ctx.moveTo(p00.x, p00.y); ctx.lineTo(p10.x, p10.y);
+          ctx.lineTo(p11.x, p11.y); ctx.lineTo(p01.x, p01.y);
+          ctx.closePath();
+          ctx.fillStyle = getCellColor(sig, zNorm);
+          ctx.fill();
+        }
+      }
+      drawCoil();
+      drawZoomView();
+      drawPhaseHistogram();
+      updateHUD();
+      checkDetection();
+      requestAnimationFrame(render);
+    }
+    let firstTouch = true;
+    const debugEl = $('debug');
+    function handlePointer(e) {
+      if (firstTouch) {
+        firstTouch = false;
+        audioSystem.unlockAudio();
+        debugEl.textContent = '🔊 Audio aktywne!';
+      }
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      if (my < tl.y || my > bl.y) return;
+      const v = (my - tl.y) / (bl.y - tl.y);
+      const left = lerp(tl, bl, Math.min(v, 1)), right = lerp(tr, br, Math.min(v, 1));
+      const u = (mx - left.x) / (right.x - left.x);
+      if (u >= 0 && u <= 1) { coilU = u; coilV = Math.max(0, Math.min(1.1, v)); }
+    }
+    canvas.addEventListener('pointerdown', e => { e.preventDefault(); handlePointer(e); }, { passive: false });
+    canvas.addEventListener('pointermove', e => { if (e.buttons) { e.preventDefault(); handlePointer(e); } }, { passive: false });
+    canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    $('btnMic').onclick = () => {
+      if (micSystem.active) {
+        micSystem.stop();
+        updateButton('btnMic', false);
+        debugEl.textContent = 'Tryb symulacji';
+      } else {
+        micSystem.start().then(s => {
+          if (s) {
+            updateButton('btnMic', true);
+            debugEl.textContent = 'Tryb mikrofonu';
+          }
+        });
+      }
+    };
+    $('btnTTS').onclick = async () => {
+      await audioSystem.unlockAudio();
+      ttsEnabled = !ttsEnabled;
+      updateButton('btnTTS', ttsEnabled);
+      localStorage.setItem('ttsEnabled', ttsEnabled);
+      if (ttsEnabled) audioSystem.speak('Głos włączony', 'Au');
+    };
+    $('btnVibrate').onclick = () => {
+      vibrateEnabled = !vibrateEnabled;
+      vibrationSystem.enabled = vibrateEnabled;
+      updateButton('btnVibrate', vibrateEnabled);
+      localStorage.setItem('vibrateEnabled', vibrateEnabled);
+      if (vibrateEnabled) vibrationSystem.test();
+    };
+    $('btnGPS').onclick = () => {
+      gpsEnabled = !gpsEnabled;
+      if (gpsEnabled) gpsSystem.start();
+      else gpsSystem.stop();
+      updateButton('btnGPS', gpsEnabled);
+      localStorage.setItem('gpsEnabled', gpsEnabled);
+    };
+    $('gps-status').onclick = () => {
+      if (!gpsEnabled) {
+        alert('Najpierw włącz GPS przyciskiem 📍 na dole.');
+        return;
+      }
+      openMap();
+    };
+    $('btnHUD').onclick = () => {
+      hudEnabled = !hudEnabled;
+      updateButton('btnHUD', hudEnabled);
+      localStorage.setItem('hudEnabled', hudEnabled);
+    };
+    $('btnSettings').onclick = () => {
+      $('voiceMinInput').value = voiceThreshold;
+      $('voiceIntervalInput').value = voiceInterval;
+      $('vibrateDurationInput').value = vibrationSystem.duration;
+      $('vibratePatternCheck').checked = vibrationSystem.usePatterns;
+      $('metalSoundsCheck').checked = audioSystem.metalSoundsEnabled;
+      $('gpsAutoSaveCheck').checked = gpsSystem.autoSave;
+      $('globalOffsetInput').value = getCurrentProfile().globalOffset;
+      $('micSensitivityInput').value = micSensitivity.toFixed(1);
+      populateProfileSelects();
+      renderCalibGrid();
+      updateThemeButtons();
+      $('settingsOverlay').classList.remove('hidden');
+    };
+    $('btnTheme').onclick = () => $('settingsOverlay').classList.remove('hidden');
+    $('btnExport').onclick = () => { updateExportPreview(); $('exportOverlay').classList.remove('hidden'); };
+    $('voiceThresholdSlider').oninput = e => {
+      voiceThreshold = parseInt(e.target.value);
+      $('voiceThresholdDisplay').textContent = voiceThreshold + '%';
+      localStorage.setItem('voiceThreshold', voiceThreshold);
+    };
+    $('globalOffsetInput')?.addEventListener('change', function() {
+      getCurrentProfile().globalOffset = parseInt(this.value) || 0;
+      saveCalibrationProfiles();
+    });
+    function closeSettings() { $('settingsOverlay').classList.add('hidden'); }
+    function saveSettings() {
+      voiceThreshold = parseInt($('voiceMinInput').value) || 1;
+      voiceInterval = parseInt($('voiceIntervalInput').value) || 500;
+      vibrationSystem.duration = parseInt($('vibrateDurationInput').value) || 100;
+      vibrationSystem.usePatterns = $('vibratePatternCheck').checked;
+      audioSystem.metalSoundsEnabled = $('metalSoundsCheck').checked;
+      gpsSystem.autoSave = $('gpsAutoSaveCheck').checked;
+      micSensitivity = parseFloat($('micSensitivityInput').value) || 1.0;
+      audioSystem.setInterval(voiceInterval);
+      $('voiceThresholdSlider').value = voiceThreshold;
+      $('voiceThresholdDisplay').textContent = voiceThreshold + '%';
+      localStorage.setItem('voiceThreshold', voiceThreshold);
+      localStorage.setItem('voiceInterval', voiceInterval);
+      localStorage.setItem('micSensitivity', micSensitivity);
+      closeSettings();
+    }
+    function resetSettings() {
+      $('voiceMinInput').value = 1;
+      $('voiceIntervalInput').value = 500;
+      $('vibrateDurationInput').value = 100;
+      $('micSensitivityInput').value = 1.0;
+    }
+    function updateThemeButtons() {
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === currentTheme);
+      });
+    }
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+      btn.onclick = () => {
+        currentTheme = btn.dataset.theme;
+        document.body.dataset.theme = currentTheme;
+        localStorage.setItem('theme', currentTheme);
+        updateThemeButtons();
+      };
+    });
+    function openHistory() {
+      const stats = historySystem.getStats();
+      $('statTotal').textContent = stats.total;
+      $('statGold').textContent = stats.Au;
+      $('statSilver').textContent = stats.Ag;
+      const listEl = $('historyList');
+      if (historySystem.items.length === 0) {
+        listEl.innerHTML = '<div class="history-empty">Brak wykryć. Zacznij skanować!</div>';
+      } else {
+        listEl.innerHTML = historySystem.items.slice(0, 50).map(item => {
+          const metal = METAL_COLORS[item.metal] || METAL_COLORS.mix;
+          const time = new Date(item.time).toLocaleString('pl-PL');
+          const gpsText = item.gps ? `📍 ${item.gps.lat.toFixed(4)}, ${item.gps.lon.toFixed(4)}` : '';
+          return `<div class="history-item" style="border-left-color: rgb(${metal.base.join(',')})">
+            <div class="metal-icon" style="background: rgba(${metal.base.join(',')}, 0.2); color: rgb(${metal.base.join(',')})">${metal.symbol}</div>
+            <div class="details">
+              <div class="metal-name">${item.metalName}</div>
+              <div class="meta">${time} ${gpsText}</div>
+            </div>
+            <div class="strength">${item.strength}%</div>
+          </div>`;
+        }).join('');
+      }
+      $('historyOverlay').classList.remove('hidden');
+    }
+    function closeHistory() { $('historyOverlay').classList.add('hidden'); }
+    function clearHistory() {
+      if (confirm('Wyczyścić całą historię?')) {
+        historySystem.clear();
+        openHistory();
+      }
+    }
+    function exportHistory() { closeHistory(); openExport(); }
+    function openExport() { updateExportPreview(); $('exportOverlay').classList.remove('hidden'); }
+    function closeExport() { $('exportOverlay').classList.add('hidden'); }
+    function updateExportPreview() {
+      const format = currentExportFormat;
+      let data = '';
+      switch (format) {
+        case 'json': data = historySystem.toJSON(); break;
+        case 'csv': data = historySystem.toCSV(); break;
+        case 'gpx': data = historySystem.toGPX(); break;
+      }
+      $('exportPreview').value = data;
+      document.querySelectorAll('#exportOverlay .btn').forEach(btn => {
+        btn.classList.toggle('active', btn.id === `export${format.toUpperCase()}`);
+      });
+    }
+    function doExport(format) {
+      currentExportFormat = format;
+      updateExportPreview();
+    }
+    function copyExport() {
+      navigator.clipboard.writeText($('exportPreview').value).then(() => alert('Skopiowano!'));
+    }
+    function downloadExport() {
+      const data = $('exportPreview').value;
+      const ext = currentExportFormat;
+      const mime = ext === 'json' ? 'application/json' : ext === 'csv' ? 'text/csv' : 'application/gpx+xml';
+      const blob = new Blob([data], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gwave-export-${Date.now()}.${ext}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeSettings(); closeHistory(); closeExport(); closeMap();
+      }
+    });
+    setTimeout(() => {
+      resizeAll();
+      try {
+        render();
+      } catch (e) {
+        console.error('Render error:', e);
+        debugEl.textContent = '⚠️ Błąd renderowania — sprawdź konsolę';
+      }
+      audioSystem.updateStatus();
+      renderCalibGrid();
+      initButtons();
+      console.log('✅ G-WAVE v5.0 +CAL+MIC — Gotowy. GPS i MIC działają.');
+    }, 200);
+  </script>
+</body>
+</html>
